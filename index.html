@@ -226,7 +226,9 @@ table.simple td.num{text-align:center}
 .login{position:fixed;inset:0;z-index:100;background:var(--navy);align-items:center;justify-content:center;padding:20px;background-image:linear-gradient(160deg,var(--navy) 0%,var(--navy-2) 100%)}
 .login::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--orange)}
 .login-card{background:#fff;border-radius:14px;padding:34px 32px 28px;width:min(400px,100%);display:flex;flex-direction:column;gap:12px;box-shadow:0 24px 60px -18px rgba(0,0,0,.5)}
-.login-logo{height:44px;width:auto;align-self:flex-start;margin-bottom:6px}
+.login-logo{height:52px;width:auto;align-self:center;margin-bottom:8px}
+.login-card .wordmark{align-self:center;margin-bottom:8px}
+.login-card h1,.login-card p{text-align:center}
 .login-card h1{margin:0;font-size:20px}
 .login-card p{margin:0 0 6px;color:var(--muted)}
 .login-card input{padding:11px 12px;border:1px solid var(--line);border-radius:8px;font-size:15px}
@@ -353,6 +355,7 @@ function seedState() {
 const UIKEY = KEY + "-ui", GHKEY = KEY + "-github", PWKEY = KEY + "-pw";
 const DATA_KEYS = ["version", "milestones", "workstreams", "tasks", "people", "decisions", "questions", "log", "updatedAt"];
 const ITER = 600000;
+let baseIds = new Set();
 let S = null, MODE = "viewer", GH = null, ghSha = null, dirty = false, pubTimer = null, pubState = "", lastPub = null, CRYPTO = null;
 let UI = (() => { try { return JSON.parse(localStorage.getItem(UIKEY)) || {}; } catch (e) { return {}; } })();
 UI.view = UI.view || "dashboard"; UI.filters = UI.filters || {}; UI.collapsed = UI.collapsed || {};
@@ -412,6 +415,26 @@ function persist() {
 }
 function schedulePublish(delay = 8000) { clearTimeout(pubTimer); pubState = "pending"; renderSaveState(); pubTimer = setTimeout(() => publish(), delay); }
 let publishing = false;
+const markBase = () => { baseIds = new Set(S.tasks.map(t => t.id)); };
+/* merge another editor's saved version into ours: tasks by id (newest edit wins, deletions respected), log combined */
+function mergeRemote(R) {
+  const L = S, rm = new Map(R.tasks.map(t => [t.id, t])), lm = new Map(L.tasks.map(t => [t.id, t])), out = [];
+  L.tasks.forEach(t => { const r = rm.get(t.id); if (r) out.push((r.updated || "") > (t.updated || "") ? r : t); else if (!baseIds.has(t.id)) out.push(t); });
+  R.tasks.forEach(t => { if (!lm.has(t.id) && !baseIds.has(t.id)) out.push(t); });
+  const seen = new Set(), log = [...L.log, ...R.log].filter(l => { const k = l.t + l.msg; if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => a.t < b.t ? 1 : -1).slice(0, 400);
+  S = { ...L, tasks: out, log, workstreams: [...new Set([...L.workstreams, ...R.workstreams])] };
+}
+async function pullLatest() {
+  const f = await ghApi(contentsPath(GH) + "?ref=" + encodeURIComponent(GH.branch), {}, GH.token);
+  let remote; try { remote = normalise(JSON.parse(await decryptEnv(JSON.parse(b64dec(f.content)), CRYPTO.key))); }
+  catch (e) { const err = new Error("pw"); err.pwChanged = true; throw err; }
+  return { remote, sha: f.sha };
+}
+async function editorRefresh() {
+  if (MODE !== "editor" || dirty || publishing || $("#overlay").classList.contains("open")) return;
+  try { const { remote, sha } = await pullLatest(); if (sha !== ghSha) { S = remote; ghSha = sha; markBase(); render(); renderSaveState(); } }
+  catch (e) { if (e.pwChanged) { pubState = "pwchanged"; renderSaveState(); } }
+}
 async function publish(retry = true) {
   if (MODE !== "editor" || !dirty) return;
   if (publishing) { schedulePublish(2000); return; }
@@ -423,12 +446,15 @@ async function publish(retry = true) {
     const res = await ghApi(contentsPath(GH), { method: "PUT", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message: msg, content: b64enc(JSON.stringify(env)), branch: GH.branch, ...(ghSha ? { sha: ghSha } : {}) }) }, GH.token);
     ghSha = res.content.sha;
-    if (JSON.stringify(pick(S)) === plain) dirty = false;
+    if (JSON.stringify(pick(S)) === plain) { dirty = false; markBase(); }
     lastPub = new Date(); pubState = "published"; publishing = false;
     if (dirty) schedulePublish(1500);
   } catch (e) {
     publishing = false;
-    if (retry && (e.status === 409 || e.status === 422)) { ghSha = null; return publish(false); }
+    if (retry && (e.status === 409 || e.status === 422)) {
+      try { const { remote, sha } = await pullLatest(); mergeRemote(remote); ghSha = sha; render(); return publish(false); }
+      catch (err) { pubState = err.pwChanged ? "pwchanged" : "error"; renderSaveState(); return; }
+    }
     pubState = e.status === 401 || e.status === 403 ? "auth" : "error";
   }
   renderSaveState();
@@ -442,10 +468,11 @@ function renderSaveState() {
   if (MODE === "viewer") h = `<span class="mode-pill">View only</span> Updated <b>${upd}</b> <button class="icon-btn" data-act="refresh" title="Refresh now">↻</button>`;
   else h = `<span class="mode-pill live">Live</span> ` + ({ pending: "Saving soon…", publishing: "Saving to GitHub…", published: `<b>Saved</b> ${t(lastPub)}`,
     error: '<span style="color:var(--bl)">Couldn\'t save</span> <button class="btn sm" data-act="publish">Retry</button>',
-    auth: '<span style="color:var(--bl)">GitHub token rejected</span> <button class="btn sm" data-act="go-settings">Fix</button>' }[pubState] || `Synced · ${upd}`);
+    auth: '<span style="color:var(--bl)">GitHub token rejected</span> <button class="btn sm" data-act="go-settings">Fix</button>',
+    pwchanged: '<span style="color:var(--bl)">Password was changed</span> <button class="btn sm" data-act="logout">Log in again</button>' }[pubState] || `Synced · ${upd}`);
   el.innerHTML = h + ' <button class="icon-btn" data-act="logout" title="Log out">⏻</button>';
 }
-function log(msg) { S.log.unshift({ t: new Date().toISOString(), msg }); if (S.log.length > 400) S.log.length = 400; }
+function log(msg) { if (MODE === "editor" && GH && GH.name) msg = GH.name + ": " + msg; S.log.unshift({ t: new Date().toISOString(), msg }); if (S.log.length > 400) S.log.length = 400; }
 function commit(msg) { if (MODE === "viewer") { render(); return; } if (msg) log(msg); persist(); render(); }
 
 /* ---------- derived ---------- */
@@ -679,13 +706,14 @@ views.questions = () => tableView("questions");
 views.activity = () => `<div class="page-head"><div><h1>Activity</h1><p>Every change made in this tracker</p></div><div class="actions"><button class="btn sm danger" data-act="clear-log">Clear history</button></div></div>
   <div class="card"><ul class="list activity">${S.log.map(l => `<li><time>${new Date(l.t).toLocaleString("en-GB", {day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit"})}</time><div class="grow">${esc(l.msg)}</div></li>`).join("") || '<li class="empty">No activity yet.</li>'}</ul></div>`;
 
-views.settings = () => `<div class="page-head"><div><h1>Data & settings</h1><p>${MODE === "editor" ? "Connected to GitHub. Every change is encrypted and saved to the repo." : "You're viewing the tracker. Only the owner can make changes."}</p></div></div>
+views.settings = () => `<div class="page-head"><div><h1>Data & settings</h1><p>${MODE === "editor" ? "You can edit. Every change is encrypted and saved for everyone." : "You're in view-only mode. Connect below to edit."}</p></div></div>
   <div class="settings-grid">
-    <div class="card" style="grid-column:1/-1"><div class="card-h"><h3>GitHub (owner only)</h3>${MODE === "editor" ? '<span class="mode-pill live">Connected</span>' : ""}</div><div class="card-b">
-      ${MODE === "editor" ? `<p style="margin-top:0">Saving to <b>${esc(GH.owner)}/${esc(GH.repo)}</b> · branch <b>${esc(GH.branch)}</b> · file <b>${esc(GH.path)}</b></p>
+    <div class="card" style="grid-column:1/-1"><div class="card-h"><h3>Editing access</h3>${MODE === "editor" ? '<span class="mode-pill live">Connected</span>' : ""}</div><div class="card-b">
+      ${MODE === "editor" ? `<p style="margin-top:0">Editing as <b>${esc(GH.name || "")}</b> · saving to <b>${esc(GH.owner)}/${esc(GH.repo)}</b> · branch <b>${esc(GH.branch)}</b> · file <b>${esc(GH.path)}</b></p>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn dark" data-act="gh-publish-now">Save now</button><a class="btn" href="https://github.com/${esc(GH.owner)}/${esc(GH.repo)}/commits/${esc(GH.branch)}/${esc(GH.path)}" target="_blank" rel="noopener">Change history</a><button class="btn danger" data-act="gh-disconnect">Disconnect this computer</button></div>`
-      : `<p class="hint" style="margin-top:0">To edit, connect with a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a> for <b>only this repository</b> with <b>Contents: Read and write</b>. The token stays in this browser.</p>
+      : `<p class="hint" style="margin-top:0">To edit, enter your name and the editing token you were given. The token stays in this browser only.</p>
         <div class="field gh-form" style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:900px">
+          <div style="grid-column:1/5"><label class="hint">Your name (shown in the activity log)</label><input id="ghName" value="${esc((GH || {}).name || "")}" style="max-width:300px"></div>
           <div><label class="hint">Owner</label><input id="ghOwner" value="${esc((GH || repoFromLocation() || {}).owner || "")}"></div>
           <div><label class="hint">Repository</label><input id="ghRepo" value="${esc((GH || repoFromLocation() || {}).repo || "")}"></div>
           <div><label class="hint">Branch</label><input id="ghBranch" value="${esc((GH || {}).branch || "main")}"></div>
@@ -923,19 +951,19 @@ async function unlock(pw) {
   const key = await deriveKey(pw, env.salt, env.iter || ITER);
   let plain; try { plain = await decryptEnv(env, key); } catch (e) { const err = new Error("password"); err.pw = true; throw err; }
   CRYPTO = { key, salt: env.salt, iter: env.iter || ITER };
-  S = normalise(JSON.parse(plain)); ghSha = r.sha; MODE = token ? "editor" : "viewer";
+  S = normalise(JSON.parse(plain)); ghSha = r.sha; MODE = token ? "editor" : "viewer"; markBase();
 }
 async function ghConnect() {
   const cfg = { owner: $("#ghOwner").value.trim(), repo: $("#ghRepo").value.trim(), branch: $("#ghBranch").value.trim() || "main", path: $("#ghPath").value.trim() || "data.json" };
-  const token = $("#ghToken").value.trim(), msg = $("#ghMsg");
-  if (!cfg.owner || !cfg.repo || !token) { msg.textContent = "Fill in owner, repository and token."; return; }
+  const token = $("#ghToken").value.trim(), msg = $("#ghMsg"), name = $("#ghName").value.trim();
+  if (!name || !cfg.owner || !cfg.repo || !token) { msg.textContent = "Fill in your name, owner, repository and token."; return; }
   msg.textContent = "Checking access…";
   try {
     const repo = await ghApi(`/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`, {}, token);
     if (repo.permissions && !repo.permissions.push) { msg.textContent = "This token can read the repo but can't write to it. Give it Contents: Read and write."; return; }
     try { ghSha = (await ghApi(contentsPath(cfg) + "?ref=" + encodeURIComponent(cfg.branch), {}, token)).sha; } catch (e) { if (e.status !== 404) throw e; ghSha = null; }
-    localStorage.setItem(GHKEY, JSON.stringify({ ...cfg, token }));
-    GH = { ...cfg, token }; MODE = "editor"; pubState = "";
+    localStorage.setItem(GHKEY, JSON.stringify({ ...cfg, token, name }));
+    GH = { ...cfg, token, name }; MODE = "editor"; pubState = ""; markBase();
     toast("Connected. You can edit now"); render(); renderSaveState();
   } catch (e) {
     msg.textContent = e.status === 401 ? "That token isn't valid." : e.status === 404 ? "Repository not found, or the token doesn't have access to it." : "Couldn't reach GitHub.";
@@ -976,6 +1004,7 @@ $("#loginForm").onsubmit = async e => {
   }
   $("#loginBtn").disabled = false; $("#loginBtn").textContent = "Unlock";
 };
+setInterval(() => { if (MODE === "editor") editorRefresh(); }, 60000);
 (async function boot() {
   $("#main").innerHTML = "";
   let pw = null; try { pw = sessionStorage.getItem(PWKEY); } catch (e) {}
