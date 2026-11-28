@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CamelCode | Digital Transformation Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0A2243; --navy-2:#0E1F39; --navy-l:#2D5386; --orange:#F99C10; --orange-d:#E09729;
+  --bg:#F6F7F9; --card:#FFFFFF; --line:#E3E7EE; --line-2:#EEF1F5; --text:#0A2243; --muted:#5B6B82;
+  --ns:#7A8699; --ns-bg:#EEF1F5; --ip:#2D5386; --ip-bg:#E3ECF8; --bl:#B3261E; --bl-bg:#FBE4E2; --dn:#1E7B4A; --dn-bg:#DFF2E7;
+  --radius:10px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Cairo,Roboto,"Segoe UI",system-ui,sans-serif;color:var(--text);background:var(--bg);font-size:14px;line-height:1.45}
+h1,h2,h3,h4,.brand,.kpi .v,.ms-code{font-family:Montserrat,Cairo,sans-serif}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+a{color:var(--navy-l)}
+
+/* layout */
+.app{display:grid;grid-template-columns:232px 1fr;grid-template-rows:64px 1fr;height:100vh}
+.topbar{grid-column:1/3;display:flex;align-items:center;gap:16px;padding:0 20px;background:#fff;border-bottom:1px solid var(--line);position:relative;z-index:5}
+.topbar::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:3px;background:var(--orange)}
+.logo{height:38px;width:auto;display:block}
+.wordmark{font-family:Montserrat,sans-serif;font-weight:700;font-size:20px;color:var(--navy);letter-spacing:.2px}
+.wordmark span{color:var(--orange)}
+.top-title{font-weight:600;color:var(--muted);border-left:1px solid var(--line);padding-left:16px;white-space:nowrap}
+.top-spacer{flex:1}
+.search{position:relative}
+.search input{width:260px;padding:8px 12px 8px 32px;border:1px solid var(--line);border-radius:8px;background:var(--bg);outline:none}
+.search input:focus{border-color:var(--navy-l);background:#fff}
+.search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);opacity:.5}
+.save-state{font-size:12px;color:var(--muted);white-space:nowrap}
+.save-state b{color:var(--dn);font-weight:600}
+.save-state{display:flex;align-items:center;gap:6px}
+.mode-pill{font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--line-2);color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.mode-pill.live{background:var(--dn-bg);color:var(--dn)} .mode-pill.local{background:#FFF1D6;color:#9C5700}
+body.readonly [data-act="new-task"],body.readonly .icon-btn.del,body.readonly [data-dup],body.readonly .add-row,body.readonly [data-addrow],body.readonly [data-msmove],body.readonly [data-wsmove],body.readonly [data-act="add-ms"],body.readonly [data-act="add-ws"],body.readonly [data-act="reset"],body.readonly [data-act="clear-log"],body.readonly [data-act="import-json"]{display:none!important}
+body.readonly .cell-sel,body.readonly .cell-date{appearance:none;-webkit-appearance:none;cursor:default;opacity:1;color:inherit}
+body.readonly .kcard{cursor:pointer}
+
+.sidebar{background:var(--navy);color:#fff;padding:18px 12px;overflow:auto;display:flex;flex-direction:column}
+.nav-label{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#8FA3C2;margin:14px 10px 6px}
+.nav a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:#D6DEEA;text-decoration:none;cursor:pointer;font-weight:500}
+.nav a:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav a.active{background:rgba(249,156,16,.14);color:#fff;box-shadow:inset 3px 0 0 var(--orange)}
+.nav a .count{margin-left:auto;font-size:11px;background:rgba(255,255,255,.12);padding:1px 7px;border-radius:10px}
+.nav svg{flex:none;opacity:.85}
+.side-ms{margin-top:auto;padding:12px;border-radius:10px;background:var(--navy-2);font-size:12px;color:#B9C6DA}
+.side-ms b{color:#fff;font-family:Montserrat,sans-serif}
+.side-ms .bar{height:5px;border-radius:3px;background:rgba(255,255,255,.12);margin-top:8px;overflow:hidden}
+.side-ms .bar i{display:block;height:100%;background:var(--orange)}
+
+.main{overflow:auto;padding:24px 28px 60px}
+.page-head{display:flex;align-items:flex-end;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.page-head h1{margin:0;font-size:22px;font-weight:700}
+.page-head p{margin:2px 0 0;color:var(--muted)}
+.page-head .actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;font-weight:600;white-space:nowrap}
+.btn:hover{border-color:var(--navy-l)}
+.btn.primary{background:var(--orange);border-color:var(--orange);color:var(--navy)}
+.btn.primary:hover{background:var(--orange-d);border-color:var(--orange-d)}
+.btn.dark{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.danger{color:var(--bl)}
+.btn.danger:hover{border-color:var(--bl)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.icon-btn{border:0;background:transparent;cursor:pointer;padding:4px;border-radius:6px;color:var(--muted);display:inline-flex}
+.icon-btn:hover{background:var(--line-2);color:var(--navy)}
+.icon-btn.del:hover{color:var(--bl);background:var(--bl-bg)}
+
+/* cards */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius)}
+.card-h{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line-2)}
+.card-h h3{margin:0;font-size:15px}
+.card-b{padding:16px}
+.grid{display:grid;gap:16px}
+.g-kpi{grid-template-columns:repeat(6,minmax(0,1fr))}
+.g-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g-2{grid-template-columns:1.3fr 1fr}
+@media(max-width:1200px){.g-kpi{grid-template-columns:repeat(3,1fr)}.g-3{grid-template-columns:1fr}.g-2{grid-template-columns:1fr}}
+
+.kpi{padding:14px 16px}
+.kpi .l{font-size:12px;color:var(--muted);font-weight:600}
+.kpi .v{font-size:26px;font-weight:700;margin-top:2px}
+.kpi.warn .v{color:var(--bl)}
+.kpi.accent{border-top:3px solid var(--orange)}
+
+.ms-card{padding:16px;position:relative;overflow:hidden}
+.ms-card .top{display:flex;align-items:center;gap:10px}
+.ms-code{font-weight:700;font-size:13px;padding:4px 9px;border-radius:6px;color:#fff;background:var(--navy)}
+.ms-card .name{font-weight:700}
+.ms-card .meta{display:flex;gap:14px;color:var(--muted);font-size:12.5px;margin:10px 0 8px;flex-wrap:wrap}
+.ms-card .meta b{color:var(--text)}
+.progress{height:8px;border-radius:5px;background:var(--line-2);overflow:hidden;display:flex}
+.progress i{display:block;height:100%}
+.legend{display:flex;gap:12px;font-size:12px;color:var(--muted);margin-top:8px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;background:var(--c)}
+
+/* chips */
+.chip{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:600;white-space:nowrap}
+.st-ns{background:var(--ns-bg);color:var(--ns)} .st-ip{background:var(--ip-bg);color:var(--ip)}
+.st-bl{background:var(--bl-bg);color:var(--bl)} .st-dn{background:var(--dn-bg);color:var(--dn)}
+.pr-High{color:var(--bl);background:var(--bl-bg)} .pr-Medium{color:#9C5700;background:#FFF1D6} .pr-Low{color:var(--ns);background:var(--ns-bg)}
+.tag{font-size:11.5px;color:var(--muted);background:var(--line-2);padding:1px 7px;border-radius:5px;white-space:nowrap}
+.cost{font-size:11px;font-weight:700;color:var(--orange-d);border:1px solid #F7D59C;background:#FFF7E8;padding:0 6px;border-radius:5px}
+
+/* toolbar */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.toolbar select,.toolbar input{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;max-width:230px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.seg button{border:0;background:transparent;padding:7px 12px;cursor:pointer;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--navy);color:#fff}
+
+/* task table */
+.ms-band{display:flex;align-items:center;gap:12px;padding:11px 16px;color:#fff;background:var(--navy);border-radius:var(--radius) var(--radius) 0 0;cursor:pointer;user-select:none}
+.ms-band.m2{background:var(--navy-l)} .ms-band.m3{background:var(--orange);color:var(--navy)} .ms-band.later{background:#6B778A}
+.ms-band h3{margin:0;font-size:15px}
+.ms-band .due{opacity:.85;font-size:13px}
+.ms-band .right{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:13px}
+.ms-band .caret{transition:transform .15s}
+.ms-group{margin-bottom:22px}
+.ms-group.collapsed .ms-band{border-radius:var(--radius)}
+.ms-group.collapsed .ms-body{display:none}
+.ms-body{background:#fff;border:1px solid var(--line);border-top:0;border-radius:0 0 var(--radius) var(--radius);overflow-x:auto}
+table.tasks{width:100%;border-collapse:collapse;min-width:1040px}
+table.tasks th{white-space:nowrap;font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);background:#FAFBFC;font-weight:700}
+table.tasks td{padding:9px 10px;border-bottom:1px solid var(--line-2);vertical-align:top}
+table.tasks tr.ws-row td{background:#F1F4F9;font-weight:700;color:var(--navy);padding:7px 12px;font-size:13px}
+table.tasks tr.ws-row td .n{font-weight:500;color:var(--muted);margin-left:4px}
+table.tasks tr.task:hover td{background:#FBFCFE}
+table.tasks tr.task.done .t-title{text-decoration:line-through;color:var(--muted)}
+.t-num{color:var(--muted);font-weight:600;width:34px}
+.t-title{font-weight:700;cursor:pointer}
+.t-title:hover{color:var(--navy-l)}
+.t-sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+.t-note{font-size:12px;color:#9C5700;margin-top:4px}
+.cell-sel{border:1px solid transparent;border-radius:20px;padding:3px 8px;font-weight:600;font-size:12px;cursor:pointer;appearance:auto}
+.cell-sel:hover{border-color:var(--line)}
+.cell-date{border:1px solid transparent;border-radius:6px;padding:3px 2px;width:112px;font-size:13px;background:transparent;cursor:pointer}
+.cell-date:hover,.cell-date:focus{border-color:var(--line);background:#fff}
+.days{font-weight:700;font-size:12.5px;white-space:nowrap}
+.days.late{color:var(--bl)} .days.soon{color:#9C5700} .days.ok{color:var(--muted)}
+.add-row td{padding:8px 12px}
+.add-link{color:var(--navy-l);font-weight:600;cursor:pointer;border:0;background:none;padding:0}
+.add-link:hover{color:var(--orange-d)}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+
+/* board */
+.board{display:grid;grid-template-columns:repeat(4,minmax(240px,1fr));gap:14px;align-items:start}
+.col{background:#EDF0F5;border-radius:var(--radius);padding:10px;min-height:200px}
+.col.drag-over{outline:2px dashed var(--orange);outline-offset:-4px}
+.col-h{display:flex;align-items:center;gap:8px;padding:4px 4px 10px;font-weight:700}
+.col-h .n{margin-left:auto;font-size:12px;color:var(--muted)}
+.kcard{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px;cursor:grab;border-left:3px solid var(--navy)}
+.kcard.m2{border-left-color:var(--navy-l)} .kcard.m3{border-left-color:var(--orange)} .kcard.later{border-left-color:#9AA5B5}
+.kcard:active{cursor:grabbing}
+.kcard .kt{font-weight:700;margin-bottom:6px}
+.kcard .km{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted)}
+
+/* timeline */
+.tl-wrap{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:var(--radius)}
+.tl{position:relative}
+.tl-head{display:flex;position:sticky;top:0;background:#FAFBFC;border-bottom:1px solid var(--line);z-index:2}
+.tl-name{flex:none;width:300px;position:sticky;left:0;background:inherit;z-index:3;border-right:1px solid var(--line);padding:8px 12px;font-size:12.5px}
+.tl-weeks{display:flex;position:relative}
+.tl-week{flex:none;border-left:1px solid var(--line-2);font-size:11px;color:var(--muted);padding:8px 4px;white-space:nowrap}
+.tl-row{display:flex;border-bottom:1px solid var(--line-2);background:#fff}
+.tl-row.grp{background:#F1F4F9;font-weight:700}
+.tl-row.grp .tl-name{background:#F1F4F9}
+.tl-row .tl-name{background:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.tl-track{position:relative;height:34px;flex:none}
+.tl-bar{position:absolute;top:8px;height:18px;border-radius:5px;background:var(--navy);opacity:.9;cursor:pointer;min-width:6px}
+.tl-bar.ip{background:var(--ip)} .tl-bar.bl{background:var(--bl)} .tl-bar.dn{background:var(--dn)} .tl-bar.ns{background:#9AA5B5}
+.tl-line{position:absolute;top:0;bottom:0;width:2px;z-index:1;pointer-events:none}
+.tl-line.today{background:var(--orange)}
+.tl-line.ms{background:var(--navy);opacity:.35;border-left:1px dashed var(--navy)}
+.tl-flag{position:absolute;top:2px;font-size:10.5px;font-weight:700;color:#fff;background:var(--navy);padding:0 5px;border-radius:3px;transform:translateX(-50%);z-index:4;white-space:nowrap}
+.tl-flag.today{background:var(--orange);color:var(--navy)}
+
+/* lists */
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;gap:10px;align-items:center;padding:9px 16px;border-bottom:1px solid var(--line-2)}
+.list li:last-child{border-bottom:0}
+.list li .grow{flex:1;min-width:0}
+.list li .grow b{cursor:pointer}
+.list li .grow b:hover{color:var(--navy-l)}
+.activity li{font-size:13px}
+.activity time{color:var(--muted);font-size:12px;white-space:nowrap}
+
+table.simple{width:100%;border-collapse:collapse}
+table.simple th{font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);background:#FAFBFC}
+table.simple td{padding:9px 12px;border-bottom:1px solid var(--line-2);vertical-align:top}
+table.simple td.num{text-align:center}
+.edit-table td{padding:4px 6px}
+.edit-table input,.edit-table select,.edit-table textarea{width:100%;border:1px solid transparent;border-radius:6px;padding:6px 8px;background:transparent;resize:vertical}
+.edit-table input:hover,.edit-table select:hover,.edit-table textarea:hover{border-color:var(--line)}
+.edit-table input:focus,.edit-table select:focus,.edit-table textarea:focus{border-color:var(--navy-l);background:#fff;outline:none}
+.edit-table textarea{min-height:34px;font-size:13.5px}
+
+/* milestone editor */
+.ms-edit{display:grid;grid-template-columns:120px 1fr;gap:10px 14px;align-items:start}
+.ms-edit label{font-weight:600;color:var(--muted);padding-top:7px;font-size:13px}
+.field input,.field select,.field textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.field textarea{min-height:80px;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--navy-l)}
+
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(10,34,67,.45);display:none;align-items:flex-start;justify-content:center;padding:6vh 16px;z-index:50;overflow:auto}
+.overlay.open{display:flex}
+.modal{background:#fff;border-radius:12px;width:min(760px,100%);box-shadow:0 20px 60px -12px rgba(10,34,67,.35)}
+.modal-h{display:flex;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+.modal-h h2{margin:0;font-size:17px}
+.modal-b{padding:18px 20px;display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+.modal-b .full{grid-column:1/3}
+.modal-b label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.modal-f{display:flex;gap:8px;padding:14px 20px;border-top:1px solid var(--line);background:#FAFBFC;border-radius:0 0 12px 12px}
+.modal-f .sp{flex:1}
+.check{display:flex;align-items:center;gap:8px;padding-top:22px;font-weight:600}
+
+/* login */
+.login{position:fixed;inset:0;z-index:100;background:var(--navy);align-items:center;justify-content:center;padding:20px;background-image:linear-gradient(160deg,var(--navy) 0%,var(--navy-2) 100%)}
+.login::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--orange)}
+.login-card{background:#fff;border-radius:14px;padding:34px 32px 28px;width:min(400px,100%);display:flex;flex-direction:column;gap:12px;box-shadow:0 24px 60px -18px rgba(0,0,0,.5)}
+.login-logo{height:44px;width:auto;align-self:flex-start;margin-bottom:6px}
+.login-card h1{margin:0;font-size:20px}
+.login-card p{margin:0 0 6px;color:var(--muted)}
+.login-card input{padding:11px 12px;border:1px solid var(--line);border-radius:8px;font-size:15px}
+.login-card input:focus{outline:none;border-color:var(--navy-l)}
+.login-card .btn{justify-content:center;padding:11px}
+.login-err{color:var(--bl);font-size:13px;min-height:18px}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:10px 16px;border-radius:8px;display:flex;gap:14px;align-items:center;opacity:0;pointer-events:none;transition:.2s;z-index:60}
+.toast.show{opacity:1;transform:translateX(-50%);pointer-events:auto}
+.toast button{background:none;border:0;color:var(--orange);font-weight:700;cursor:pointer}
+
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:1000px){.settings-grid{grid-template-columns:1fr}}
+.ws-item{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.ws-item input{flex:1;padding:7px 10px;border:1px solid var(--line);border-radius:8px}
+.hint{color:var(--muted);font-size:12.5px}
+.foot-note{margin-top:18px;color:var(--muted);font-size:12px}
+
+@media print{
+  .sidebar,.topbar,.toolbar,.page-head .actions,.icon-btn,.add-row{display:none!important}
+  .app{display:block;height:auto}.main{overflow:visible;padding:0}
+  .ms-group.collapsed .ms-body{display:block}
+  body{background:#fff}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <img class="logo" id="logo" alt="CamelCode" onerror="this.style.display='none';document.getElementById('wordmark').style.display=''" src="https://camelcodeqa.com/lovable-uploads/ddcf5351-a0d5-4481-b770-3263978e88bf.png">
+    <div class="wordmark" id="wordmark" style="display:none">Camel<span>Code</span></div>
+    <div class="top-title">Digital Transformation</div>
+    <div class="top-spacer"></div>
+    <div class="search">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="globalSearch" placeholder="Search tasks...">
+    </div>
+    <span class="save-state" id="saveState"></span>
+    <button class="btn primary" data-act="new-task">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 5v14M5 12h14"/></svg>New task</button>
+  </header>
+
+  <nav class="sidebar">
+    <div class="nav">
+      <div class="nav-label">Track</div>
+      <a data-view="dashboard"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Dashboard</a>
+      <a data-view="tasks"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 6 1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg>Tasks<span class="count" id="cntTasks"></span></a>
+      <a data-view="board"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/></svg>Board</a>
+      <a data-view="timeline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h10M7 12h12M5 19h8"/></svg>Timeline</a>
+      <a data-view="milestones"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Milestones</a>
+      <div class="nav-label">Team & planning</div>
+      <a data-view="people"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.5c2.3.3 3.9 2 4.5 4.5"/></svg>People</a>
+      <a data-view="decisions"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M5 7h14M7 7l-3 6a3 3 0 0 0 6 0zM17 7l-3 6a3 3 0 0 0 6 0z"/></svg>Decisions<span class="count" id="cntDec"></span></a>
+      <a data-view="questions"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg>Open questions<span class="count" id="cntQ"></span></a>
+      <a data-view="activity"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Activity</a>
+      <a data-view="settings"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Data & settings</a>
+    </div>
+    <div class="side-ms" id="sideMs"></div>
+  </nav>
+
+  <main class="main" id="main"></main>
+</div>
+
+<div id="login" class="login" style="display:none">
+  <form class="login-card" id="loginForm" autocomplete="on">
+    <img src="https://camelcodeqa.com/lovable-uploads/ddcf5351-a0d5-4481-b770-3263978e88bf.png" alt="CamelCode" class="login-logo" onerror="this.outerHTML='<div class=&quot;wordmark&quot; style=&quot;font-size:26px&quot;>Camel<span>Code</span></div>'">
+    <h1>Digital Transformation Tracker</h1>
+    <p>Enter the password to open the tracker.</p>
+    <input type="text" name="username" value="camelcode-tracker" autocomplete="username" hidden>
+    <input type="password" id="loginPw" placeholder="Password" autocomplete="current-password">
+    <button class="btn primary" id="loginBtn" type="submit">Unlock</button>
+    <div class="login-err" id="loginErr"></div>
+  </form>
+</div>
+<div class="overlay" id="overlay"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">Undo</button></div>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+
+<script>
+(() => {
+const SEED = null; // no data in the page: everything lives encrypted in data.json
+const KEY = "camelcode-dt-tracker-v1";
+const STATUSES = ["Not Started", "In Progress", "Blocked", "Done"];
+const ST_CLASS = {"Not Started":"ns","In Progress":"ip","Blocked":"bl","Done":"dn"};
+const PRIORITIES = ["High", "Medium", "Low"];
+const DEFAULT_WS = ["Handover & Admin","Domain & Email","GitHub","Website & Payments","WhatsApp","Internal System","AI & Automation"];
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+const todayISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
+const parse = iso => iso ? new Date(iso + "T00:00:00") : null;
+const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 86400000);
+const fmt = iso => { if (!iso) return "—"; const d = parse(iso); return d.toLocaleDateString("en-GB", {day:"2-digit", month:"short", year:"numeric"}); };
+const fmtShort = iso => iso ? parse(iso).toLocaleDateString("en-GB", {day:"2-digit", month:"short"}) : "—";
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+const clone = o => JSON.parse(JSON.stringify(o));
+
+/* ---------- state ---------- */
+function seedState() {
+  const ms = SEED.milestones.map((m, i) => ({ id: uid(), code: m.code, name: m.name, date: m.date, deliverables: m.deliverables, approval: "Pending", comments: "" }));
+  ms.push({ id: uid(), code: "Later", name: "After Ramadan", date: "", deliverables: "Parent portal", approval: "Pending", comments: "" });
+  const byCode = Object.fromEntries(ms.map(m => [m.code, m.id]));
+  const now = new Date().toISOString();
+  return {
+    version: 1,
+    milestones: ms,
+    workstreams: DEFAULT_WS.slice(),
+    tasks: SEED.tasks.map(t => ({ id: uid(), ms: byCode[t.ms], ws: t.ws, title: t.title, details: t.details, deliverable: t.deliverable,
+      stakeholders: t.stakeholders, priority: t.priority, status: "Not Started", start: t.start, due: t.due, notes: t.notes, cost: !!t.cost, created: now, updated: now })),
+    people: SEED.people.map(p => ({ id: uid(), ...p })),
+    decisions: SEED.decisions.map(d => ({ id: uid(), ...d })),
+    questions: SEED.questions.map(q => ({ id: uid(), ...q })),
+    log: [{ t: now, msg: "Tracker created with " + SEED.tasks.length + " tasks" }],
+    updatedAt: now
+  };
+}
+/* ---------- encrypted storage & GitHub sync ----------
+   data.json in the repo is encrypted (AES-256-GCM, key from the password via PBKDF2-SHA256).
+   MODE "viewer" : logged in with the password, read-only
+   MODE "editor" : logged in + GitHub token on this computer, every change is encrypted and committed */
+const UIKEY = KEY + "-ui", GHKEY = KEY + "-github", PWKEY = KEY + "-pw";
+const DATA_KEYS = ["version", "milestones", "workstreams", "tasks", "people", "decisions", "questions", "log", "updatedAt"];
+const ITER = 600000;
+let S = null, MODE = "viewer", GH = null, ghSha = null, dirty = false, pubTimer = null, pubState = "", lastPub = null, CRYPTO = null;
+let UI = (() => { try { return JSON.parse(localStorage.getItem(UIKEY)) || {}; } catch (e) { return {}; } })();
+UI.view = UI.view || "dashboard"; UI.filters = UI.filters || {}; UI.collapsed = UI.collapsed || {};
+const saveUI = () => { try { localStorage.setItem(UIKEY, JSON.stringify(UI)); } catch (e) {} };
+const pick = d => Object.fromEntries(DATA_KEYS.map(k => [k, d[k]]));
+function normalise(d) {
+  d = pick(d); d.version = d.version || 1; d.log = d.log || []; d.workstreams = d.workstreams || DEFAULT_WS.slice();
+  ["people", "decisions", "questions", "tasks", "milestones"].forEach(k => d[k] = d[k] || []); return d;
+}
+function repoFromLocation() {
+  const h = location.hostname; if (!h.endsWith(".github.io")) return null;
+  const owner = h.split(".")[0], seg = location.pathname.split("/").filter(Boolean)[0];
+  return { owner, repo: seg && !seg.includes(".") ? seg : h, branch: "main", path: "data.json" };
+}
+function loadGH() { try { return JSON.parse(localStorage.getItem(GHKEY)); } catch (e) { return null; } }
+
+/* crypto */
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const b64enc = str => btoa(unescape(encodeURIComponent(str)));
+const b64dec = s => decodeURIComponent(escape(atob(s.replace(/\s/g, ""))));
+async function deriveKey(pw, saltB64, iter) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: unb64(saltB64), iterations: iter }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function decryptEnv(env, key) {
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(env.iv) }, key, unb64(env.ct));
+  return new TextDecoder().decode(pt);
+}
+async function encryptData(obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, CRYPTO.key, new TextEncoder().encode(JSON.stringify(obj)));
+  return { format: "camelcode-tracker-encrypted", v: 1, kdf: "PBKDF2-SHA256", iter: CRYPTO.iter, salt: CRYPTO.salt, iv: b64(iv), ct: b64(ct) };
+}
+
+/* GitHub */
+async function ghApi(path, opts = {}, token) {
+  const headers = { Accept: "application/vnd.github+json", ...(opts.headers || {}) };
+  if (token) headers.Authorization = "Bearer " + token;
+  const r = await fetch("https://api.github.com" + path, { ...opts, headers, cache: "no-store" });
+  if (!r.ok) { const err = new Error("GitHub " + r.status); err.status = r.status; throw err; }
+  return r.status === 204 ? null : r.json();
+}
+const contentsPath = c => `/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}/contents/${c.path.split("/").map(encodeURIComponent).join("/")}`;
+async function fetchRemote(cfg, token) {
+  if (cfg) {
+    try { const f = await ghApi(contentsPath(cfg) + "?ref=" + encodeURIComponent(cfg.branch), {}, token); return { data: JSON.parse(b64dec(f.content)), sha: f.sha }; }
+    catch (e) { if (token) throw e; }
+  }
+  const r = await fetch("data.json?t=" + Date.now(), { cache: "no-store" });
+  if (!r.ok) throw new Error("no data");
+  return { data: await r.json(), sha: null };
+}
+function persist() {
+  if (MODE !== "editor") return;
+  S.updatedAt = new Date().toISOString(); dirty = true; schedulePublish(); renderSaveState();
+}
+function schedulePublish(delay = 8000) { clearTimeout(pubTimer); pubState = "pending"; renderSaveState(); pubTimer = setTimeout(() => publish(), delay); }
+let publishing = false;
+async function publish(retry = true) {
+  if (MODE !== "editor" || !dirty) return;
+  if (publishing) { schedulePublish(2000); return; }
+  clearTimeout(pubTimer); publishing = true; pubState = "publishing"; renderSaveState();
+  const plain = JSON.stringify(pick(S)), msg = "Tracker update: " + (S.log[0]?.msg || "changes").slice(0, 60);
+  try {
+    const env = await encryptData(pick(S));
+    if (!ghSha) { try { ghSha = (await ghApi(contentsPath(GH) + "?ref=" + encodeURIComponent(GH.branch), {}, GH.token)).sha; } catch (e) { if (e.status !== 404) throw e; } }
+    const res = await ghApi(contentsPath(GH), { method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: msg, content: b64enc(JSON.stringify(env)), branch: GH.branch, ...(ghSha ? { sha: ghSha } : {}) }) }, GH.token);
+    ghSha = res.content.sha;
+    if (JSON.stringify(pick(S)) === plain) dirty = false;
+    lastPub = new Date(); pubState = "published"; publishing = false;
+    if (dirty) schedulePublish(1500);
+  } catch (e) {
+    publishing = false;
+    if (retry && (e.status === 409 || e.status === 422)) { ghSha = null; return publish(false); }
+    pubState = e.status === 401 || e.status === 403 ? "auth" : "error";
+  }
+  renderSaveState();
+}
+window.addEventListener("beforeunload", e => { if (MODE === "editor" && dirty) { e.preventDefault(); e.returnValue = ""; } });
+function renderSaveState() {
+  const el = $("#saveState"); if (!S) { el.innerHTML = ""; return; }
+  const t = d => d ? d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
+  const upd = S.updatedAt ? new Date(S.updatedAt).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+  let h;
+  if (MODE === "viewer") h = `<span class="mode-pill">View only</span> Updated <b>${upd}</b> <button class="icon-btn" data-act="refresh" title="Refresh now">↻</button>`;
+  else h = `<span class="mode-pill live">Live</span> ` + ({ pending: "Saving soon…", publishing: "Saving to GitHub…", published: `<b>Saved</b> ${t(lastPub)}`,
+    error: '<span style="color:var(--bl)">Couldn\'t save</span> <button class="btn sm" data-act="publish">Retry</button>',
+    auth: '<span style="color:var(--bl)">GitHub token rejected</span> <button class="btn sm" data-act="go-settings">Fix</button>' }[pubState] || `Synced · ${upd}`);
+  el.innerHTML = h + ' <button class="icon-btn" data-act="logout" title="Log out">⏻</button>';
+}
+function log(msg) { S.log.unshift({ t: new Date().toISOString(), msg }); if (S.log.length > 400) S.log.length = 400; }
+function commit(msg) { if (MODE === "viewer") { render(); return; } if (msg) log(msg); persist(); render(); }
+
+/* ---------- derived ---------- */
+const msById = id => S.milestones.find(m => m.id === id);
+const msOrder = () => S.milestones.map(m => m.id);
+function msClass(m) { if (!m) return ""; const i = S.milestones.indexOf(m); return m.code === "Later" ? "later" : ["", "m2", "m3"][i % 3] || ""; }
+function orderedTasks(list = S.tasks) {
+  const mo = msOrder(), wo = S.workstreams;
+  return list.slice().sort((a, b) =>
+    (mo.indexOf(a.ms) - mo.indexOf(b.ms)) || (wo.indexOf(a.ws) - wo.indexOf(b.ws)) || ((a.due || "9999") < (b.due || "9999") ? -1 : (a.due || "9999") > (b.due || "9999") ? 1 : 0) || a.title.localeCompare(b.title));
+}
+function numberMap() { const m = {}; orderedTasks().forEach((t, i) => m[t.id] = i + 1); return m; }
+function daysLeft(t) { if (!t.due || t.status === "Done") return null; return daysBetween(todayISO(), t.due); }
+const isOverdue = t => { const d = daysLeft(t); return d !== null && d < 0; };
+function counts(list) {
+  const c = { total: list.length, "Not Started": 0, "In Progress": 0, Blocked: 0, Done: 0, overdue: 0, week: 0, cost: 0 };
+  list.forEach(t => { c[t.status]++; if (isOverdue(t)) c.overdue++; const d = daysLeft(t); if (d !== null && d >= 0 && d <= 7) c.week++; if (t.cost) c.cost++; });
+  return c;
+}
+function filtered() {
+  const f = UI.filters, q = (f.q || "").toLowerCase().trim();
+  return S.tasks.filter(t =>
+    (!f.ms || t.ms === f.ms) && (!f.ws || t.ws === f.ws) && (!f.status || t.status === f.status) && (!f.priority || t.priority === f.priority) &&
+    (!f.who || (t.stakeholders || "").toLowerCase().includes(f.who.toLowerCase())) &&
+    (!f.only || (f.only === "overdue" ? isOverdue(t) : f.only === "week" ? (daysLeft(t) !== null && daysLeft(t) >= 0 && daysLeft(t) <= 7) : f.only === "cost" ? t.cost : true)) &&
+    (!q || [t.title, t.details, t.deliverable, t.stakeholders, t.notes, t.ws].join(" ").toLowerCase().includes(q)));
+}
+function stakeholderNames() {
+  const set = new Set(S.people.map(p => p.name.split(" ")[0]));
+  S.tasks.forEach(t => (t.stakeholders || "").split(",").map(x => x.trim()).filter(Boolean).forEach(x => set.add(x)));
+  return [...set].sort();
+}
+
+/* ---------- chips ---------- */
+const stChip = s => `<span class="chip st-${ST_CLASS[s]}">${esc(s)}</span>`;
+const prChip = p => p ? `<span class="chip pr-${esc(p)}">${esc(p)}</span>` : "";
+function daysChip(t) {
+  const d = daysLeft(t); if (d === null) return t.status === "Done" ? '<span class="days ok">Done</span>' : '<span class="days ok">—</span>';
+  if (d < 0) return `<span class="days late">${-d}d late</span>`;
+  if (d === 0) return '<span class="days soon">Today</span>';
+  return `<span class="days ${d <= 7 ? "soon" : "ok"}">${d}d</span>`;
+}
+function progressBar(c) {
+  const seg = (n, col) => n ? `<i style="width:${n / c.total * 100}%;background:${col}"></i>` : "";
+  return `<div class="progress">${seg(c.Done, "var(--dn)")}${seg(c["In Progress"], "var(--ip)")}${seg(c.Blocked, "var(--bl)")}</div>`;
+}
+const statusSelect = t => `<select class="cell-sel st-${ST_CLASS[t.status]}" data-field="status" data-id="${t.id}">${STATUSES.map(s => `<option${s === t.status ? " selected" : ""}>${s}</option>`).join("")}</select>`;
+
+/* ---------- views ---------- */
+const views = {};
+
+views.dashboard = () => {
+  const all = S.tasks, c = counts(all), nums = numberMap();
+  const kpi = (l, v, cls = "") => `<div class="card kpi ${cls}"><div class="l">${l}</div><div class="v">${v}</div></div>`;
+  const msCards = S.milestones.map(m => {
+    const list = all.filter(t => t.ms === m.id), mc = counts(list), d = m.date ? daysBetween(todayISO(), m.date) : null;
+    return `<div class="card ms-card">
+      <div class="top"><span class="ms-code" style="background:${m.code === "Later" ? "#6B778A" : msClass(m) === "m3" ? "var(--orange)" : msClass(m) === "m2" ? "var(--navy-l)" : "var(--navy)"};${msClass(m) === "m3" ? "color:var(--navy)" : ""}">${esc(m.code)}</span><span class="name">${esc(m.name)}</span></div>
+      <div class="meta"><span>Due <b>${fmt(m.date)}</b></span>${d !== null ? `<span><b>${d < 0 ? -d + " days ago" : d + " days left"}</b></span>` : ""}<span><b>${mc.Done}/${mc.total}</b> done</span>${mc.overdue ? `<span style="color:var(--bl)"><b>${mc.overdue}</b> overdue</span>` : ""}</div>
+      ${progressBar(mc)}
+      <div class="legend"><span style="--c:var(--dn)">Done ${mc.Done}</span><span style="--c:var(--ip)">In progress ${mc["In Progress"]}</span><span style="--c:var(--bl)">Blocked ${mc.Blocked}</span><span style="--c:var(--line)">Not started ${mc["Not Started"]}</span></div>
+    </div>`;
+  }).join("");
+  const upcoming = orderedTasks(all.filter(t => { const d = daysLeft(t); return d !== null && d >= 0 && d <= 14; })).sort((a, b) => a.due < b.due ? -1 : 1);
+  const overdue = all.filter(isOverdue).sort((a, b) => a.due < b.due ? -1 : 1);
+  const blocked = all.filter(t => t.status === "Blocked");
+  const li = t => `<li><span class="t-num">${nums[t.id]}</span><div class="grow"><b data-open="${t.id}">${esc(t.title)}</b><div class="t-sub">${esc(t.ws)} · ${esc(msById(t.ms)?.code || "")}</div></div>${daysChip(t)}${statusSelect(t)}</li>`;
+  const wsRows = S.workstreams.map(w => { const l = all.filter(t => t.ws === w), wc = counts(l); if (!l.length) return "";
+    return `<tr><td><b>${esc(w)}</b></td><td class="num">${wc.total}</td><td class="num">${wc.Done}</td><td class="num">${wc["In Progress"]}</td><td class="num" style="color:${wc.Blocked ? "var(--bl)" : "inherit"}">${wc.Blocked}</td><td class="num" style="color:${wc.overdue ? "var(--bl)" : "inherit"}">${wc.overdue}</td><td style="width:28%">${progressBar(wc)}</td></tr>`; }).join("");
+  const nextMs = S.milestones.find(m => m.date && m.date >= todayISO());
+  return `
+  <div class="page-head"><div><h1>Dashboard</h1><p>${new Date().toLocaleDateString("en-GB", {weekday:"long", day:"numeric", month:"long", year:"numeric"})}${nextMs ? ` · Next milestone: <b>${esc(nextMs.code)}</b> in ${daysBetween(todayISO(), nextMs.date)} days` : ""}</p></div>
+    <div class="actions"><button class="btn" data-act="print">Print</button><button class="btn" data-act="export-csv">Export to Excel</button></div></div>
+  <div class="grid g-kpi" style="margin-bottom:16px">
+    ${kpi("Total tasks", c.total, "accent")}${kpi("Completed", pct(c.Done, c.total) + "%")}${kpi("In progress", c["In Progress"])}
+    ${kpi("Blocked", c.Blocked, c.Blocked ? "warn" : "")}${kpi("Overdue", c.overdue, c.overdue ? "warn" : "")}${kpi("Due in 7 days", c.week)}
+  </div>
+  <div class="grid g-${Math.min(S.milestones.length, 3) === 3 ? "3" : "2"}" style="margin-bottom:16px">${msCards}</div>
+  <div class="grid g-2">
+    <div class="card"><div class="card-h"><h3>Due in the next 14 days</h3><span class="hint">${upcoming.length} tasks</span></div>
+      ${upcoming.length ? `<ul class="list">${upcoming.slice(0, 12).map(li).join("")}</ul>` : '<div class="empty">Nothing due in the next two weeks.</div>'}</div>
+    <div class="grid" style="align-content:start">
+      <div class="card"><div class="card-h"><h3>Overdue & blocked</h3></div>
+        ${overdue.length || blocked.length ? `<ul class="list">${[...overdue, ...blocked.filter(b => !overdue.includes(b))].map(li).join("")}</ul>` : '<div class="empty">Nothing overdue or blocked.</div>'}</div>
+      <div class="card"><div class="card-h"><h3>By workstream</h3></div>
+        <table class="simple"><thead><tr><th>Workstream</th><th>Tasks</th><th>Done</th><th>Active</th><th>Blocked</th><th>Late</th><th></th></tr></thead><tbody>${wsRows}</tbody></table></div>
+    </div>
+  </div>`;
+};
+
+function toolbar(withMs = true) {
+  const f = UI.filters;
+  const opt = (arr, val, label) => `<option value="">${label}</option>` + arr.map(a => { const [v, l] = Array.isArray(a) ? a : [a, a]; return `<option value="${esc(v)}"${v === val ? " selected" : ""}>${esc(l)}</option>`; }).join("");
+  const active = ["ms", "ws", "status", "priority", "who", "only", "q"].some(k => f[k]);
+  return `<div class="toolbar">
+    <input type="search" placeholder="Filter..." data-filter="q" value="${esc(f.q || "")}" style="width:200px">
+    ${withMs ? `<select data-filter="ms">${opt(S.milestones.map(m => [m.id, m.code + " – " + m.name]), f.ms, "All milestones")}</select>` : ""}
+    <select data-filter="ws">${opt(S.workstreams, f.ws, "All workstreams")}</select>
+    <select data-filter="status">${opt(STATUSES, f.status, "All statuses")}</select>
+    <select data-filter="priority">${opt(PRIORITIES, f.priority, "All priorities")}</select>
+    <select data-filter="who">${opt(stakeholderNames(), f.who, "All stakeholders")}</select>
+    <select data-filter="only">${opt([["overdue", "Overdue only"], ["week", "Due in 7 days"], ["cost", "Needs budget"]], f.only, "Show all")}</select>
+    ${active ? '<button class="btn sm" data-act="clear-filters">Clear filters</button>' : ""}
+  </div>`;
+}
+
+views.tasks = () => {
+  const list = filtered(), nums = numberMap();
+  const groups = S.milestones.map(m => {
+    const mt = orderedTasks(list.filter(t => t.ms === m.id)), all = S.tasks.filter(t => t.ms === m.id), c = counts(all);
+    if (!mt.length && (UI.filters.ms && UI.filters.ms !== m.id)) return "";
+    const collapsed = UI.collapsed[m.id];
+    let rows = "";
+    S.workstreams.forEach(w => {
+      const wt = mt.filter(t => t.ws === w); if (!wt.length) return;
+      rows += `<tr class="ws-row"><td colspan="11">${esc(w)}<span class="n">(${wt.length})</span></td></tr>`;
+      rows += wt.map(t => `<tr class="task${t.status === "Done" ? " done" : ""}">
+        <td class="t-num">${nums[t.id]}</td>
+        <td style="min-width:230px"><div class="t-title" data-open="${t.id}">${esc(t.title)} ${t.cost ? '<span class="cost" title="Needs budget approval">Budget</span>' : ""}</div>${t.details ? `<div class="t-sub">${esc(t.details)}</div>` : ""}${t.notes ? `<div class="t-note">${esc(t.notes)}</div>` : ""}</td>
+        <td style="min-width:160px;color:#33425A;font-size:13.5px">${esc(t.deliverable)}</td>
+        <td>${(t.stakeholders || "").split(",").map(s => s.trim()).filter(Boolean).map(s => `<span class="tag">${esc(s)}</span>`).join(" ")}</td>
+        <td>${prChip(t.priority)}</td>
+        <td>${statusSelect(t)}</td>
+        <td><input type="date" class="cell-date" data-field="start" data-id="${t.id}" value="${esc(t.start)}"></td>
+        <td><input type="date" class="cell-date" data-field="due" data-id="${t.id}" value="${esc(t.due)}"></td>
+        <td>${daysChip(t)}</td>
+        <td style="white-space:nowrap"><button class="icon-btn" title="Edit" data-open="${t.id}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button><button class="icon-btn" title="Duplicate" data-dup="${t.id}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button><button class="icon-btn del" title="Delete" data-del="${t.id}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button></td>
+      </tr>`).join("");
+    });
+    return `<section class="ms-group${collapsed ? " collapsed" : ""}">
+      <div class="ms-band ${msClass(m)}" data-collapse="${m.id}">
+        <svg class="caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="transform:rotate(${collapsed ? -90 : 0}deg)"><path d="m6 9 6 6 6-6"/></svg>
+        <h3>${esc(m.code)} – ${esc(m.name)}</h3>${m.date ? `<span class="due">due ${fmt(m.date)}</span>` : ""}
+        <div class="right"><span>${c.Done}/${c.total} done</span>${c.overdue ? `<span>· ${c.overdue} overdue</span>` : ""}</div>
+      </div>
+      <div class="ms-body">
+        <table class="tasks"><thead><tr><th>#</th><th>Task</th><th>Deliverable</th><th>Stakeholders</th><th>Priority</th><th>Status</th><th>Start</th><th>Due</th><th>Left</th><th></th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="10" class="empty">No tasks${list.length !== S.tasks.length ? " match the filters" : ""}.</td></tr>`}
+        <tr class="add-row"><td colspan="10"><button class="add-link" data-act="new-task" data-ms="${m.id}">+ Add task to ${esc(m.code)}</button></td></tr></tbody></table>
+      </div></section>`;
+  }).join("");
+  return `<div class="page-head"><div><h1>Tasks</h1><p>${list.length} of ${S.tasks.length} tasks shown · ${MODE === "viewer" ? "click a task to see its details" : "click a task to edit it, or change status and dates directly in the table"}</p></div>
+    <div class="actions"><button class="btn sm" data-act="expand-all">Expand all</button><button class="btn sm" data-act="collapse-all">Collapse all</button><button class="btn sm" data-act="export-csv">Export to Excel</button></div></div>
+    ${toolbar()}${groups}`;
+};
+
+views.board = () => {
+  const list = orderedTasks(filtered()), nums = numberMap();
+  const cols = STATUSES.map(s => {
+    const items = list.filter(t => t.status === s);
+    return `<div class="col" data-drop="${s}"><div class="col-h">${stChip(s)}<span class="n">${items.length}</span></div>
+      ${items.map(t => { const m = msById(t.ms); return `<div class="kcard ${msClass(m)}" draggable="true" data-drag="${t.id}">
+        <div class="kt" data-open="${t.id}">${nums[t.id]}. ${esc(t.title)}</div>
+        <div class="km"><span class="tag">${esc(m?.code || "")}</span><span class="tag">${esc(t.ws)}</span>${prChip(t.priority)}<span style="margin-left:auto">${daysChip(t)}</span></div></div>`; }).join("")}
+    </div>`;
+  }).join("");
+  return `<div class="page-head"><div><h1>Board</h1><p>${MODE === "viewer" ? "Tasks grouped by status" : "Drag a card to another column to change its status"}</p></div></div>${toolbar()}<div class="board">${cols}</div>`;
+};
+
+views.timeline = () => {
+  const list = orderedTasks(filtered()).filter(t => t.start || t.due);
+  const dates = list.flatMap(t => [t.start, t.due]).concat(S.milestones.map(m => m.date), [todayISO()]).filter(Boolean).sort();
+  if (!list.length) return `<div class="page-head"><div><h1>Timeline</h1></div></div>${toolbar()}<div class="card empty">No dated tasks to show.</div>`;
+  const startD = parse(dates[0]); startD.setDate(startD.getDate() - ((startD.getDay() + 6) % 7)); // Monday
+  const endD = parse(dates[dates.length - 1]); endD.setDate(endD.getDate() + 7);
+  const DAY = 9, iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const totalDays = Math.round((endD - startD) / 86400000), W = totalDays * DAY;
+  const x = isoD => Math.round((parse(isoD) - startD) / 86400000) * DAY;
+  let weeks = ""; for (let d = new Date(startD); d < endD; d.setDate(d.getDate() + 7)) weeks += `<div class="tl-week" style="width:${7 * DAY}px">${d.toLocaleDateString("en-GB", {day:"2-digit", month:"short"})}</div>`;
+  const lines = S.milestones.filter(m => m.date).map(m => `<div class="tl-line ms" style="left:${x(m.date) + DAY}px"></div>`).join("") + `<div class="tl-line today" style="left:${x(todayISO())}px"></div>`;
+  const flags = S.milestones.filter(m => m.date).map(m => `<div class="tl-flag" style="left:${x(m.date) + DAY}px">${esc(m.code)}</div>`).join("") + `<div class="tl-flag today" style="left:${x(todayISO())}px;top:16px">Today</div>`;
+  const nums = numberMap();
+  let rows = "";
+  S.milestones.forEach(m => {
+    const mt = list.filter(t => t.ms === m.id); if (!mt.length) return;
+    rows += `<div class="tl-row grp"><div class="tl-name">${esc(m.code)} – ${esc(m.name)}</div><div class="tl-track" style="width:${W}px">${lines}</div></div>`;
+    rows += mt.map(t => { const s = t.start || t.due, e = t.due || t.start; const left = x(s), w = Math.max(DAY, x(e) - x(s) + DAY);
+      return `<div class="tl-row"><div class="tl-name" data-open="${t.id}" title="${esc(t.title)}"><span class="t-num">${nums[t.id]}</span> ${esc(t.title)}</div>
+      <div class="tl-track" style="width:${W}px">${lines}<div class="tl-bar ${ST_CLASS[t.status]}" data-open="${t.id}" style="left:${left}px;width:${w}px" title="${esc(t.title)} · ${fmt(t.start)} → ${fmt(t.due)} · ${t.status}"></div></div></div>`; }).join("");
+  });
+  return `<div class="page-head"><div><h1>Timeline</h1><p>Bars run from start to due date · colour shows status · click a bar to edit</p></div>
+    <div class="actions legend" style="align-items:center"><span style="--c:#9AA5B5">Not started</span><span style="--c:var(--ip)">In progress</span><span style="--c:var(--bl)">Blocked</span><span style="--c:var(--dn)">Done</span></div></div>
+    ${toolbar()}
+    <div class="tl-wrap" id="tlWrap"><div class="tl" style="width:${300 + W}px">
+      <div class="tl-head"><div class="tl-name"><b>Task</b></div><div class="tl-weeks" style="width:${W}px">${weeks}${flags}</div></div>
+      ${rows}</div></div>`;
+};
+
+views.milestones = () => {
+  const cards = S.milestones.map((m, i) => {
+    const c = counts(S.tasks.filter(t => t.ms === m.id));
+    return `<div class="card" style="margin-bottom:16px">
+      <div class="card-h"><h3><span class="ms-code" style="margin-right:8px;background:${m.code === "Later" ? "#6B778A" : msClass(m) === "m3" ? "var(--orange)" : msClass(m) === "m2" ? "var(--navy-l)" : "var(--navy)"};${msClass(m) === "m3" ? "color:var(--navy)" : ""}">${esc(m.code)}</span>${esc(m.name)}</h3>
+        <div style="display:flex;gap:6px;align-items:center"><span class="hint">${c.Done}/${c.total} done</span>
+        <button class="icon-btn" title="Move up" data-msmove="${m.id}" data-dir="-1" ${i === 0 ? "disabled" : ""}>▲</button><button class="icon-btn" title="Move down" data-msmove="${m.id}" data-dir="1" ${i === S.milestones.length - 1 ? "disabled" : ""}>▼</button>
+        <button class="icon-btn del" title="Delete milestone" data-msdel="${m.id}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button></div></div>
+      <div class="card-b ms-edit field">
+        <label>Code</label><input data-ms="${m.id}" data-k="code" value="${esc(m.code)}" style="max-width:140px">
+        <label>Theme</label><input data-ms="${m.id}" data-k="name" value="${esc(m.name)}">
+        <label>Due date</label><input type="date" data-ms="${m.id}" data-k="date" value="${esc(m.date)}" style="max-width:200px">
+        <label>Deliverables</label><textarea data-ms="${m.id}" data-k="deliverables" rows="${Math.max(3, (m.deliverables || "").split("\n").length + 1)}">${esc(m.deliverables)}</textarea>
+        <label>Approval</label><select data-ms="${m.id}" data-k="approval" style="max-width:260px">${["Pending", "Approved", "Approved with changes", "Not approved"].map(a => `<option${a === m.approval ? " selected" : ""}>${a}</option>`).join("")}</select>
+        <label>Comments</label><textarea data-ms="${m.id}" data-k="comments" rows="2" placeholder="Feedback from Khader...">${esc(m.comments)}</textarea>
+      </div></div>`;
+  }).join("");
+  return `<div class="page-head"><div><h1>Milestones</h1><p>Edit dates, deliverables and approval. Changes save automatically.</p></div>
+    <div class="actions"><button class="btn primary" data-act="add-ms">+ Add milestone</button></div></div>${cards}`;
+};
+
+/* generic editable tables */
+const TABLES = {
+  people: { title: "People", sub: "Stakeholders and what you need from each", cols: [["name", "Name", "text", "18%"], ["role", "Role", "text", "22%"], ["need", "What I need from them", "textarea", "42%"], ["meetBy", "Meet by", "date", "14%"]], blank: { name: "", role: "", need: "", meetBy: "" } },
+  decisions: { title: "Decisions", sub: "Decisions that need Khader's approval", cols: [["title", "Decision", "text", "17%"], ["options", "Options", "textarea", "27%"], ["rec", "My recommendation", "textarea", "28%"], ["needed", "Needed by", "date", "13%"], ["status", "Status", ["Open", "Researching", "Recommended", "Decided"], "12%"]], blank: { title: "", options: "", rec: "", needed: "", status: "Open" } },
+  questions: { title: "Open questions", sub: "Information still needed to plan tasks", cols: [["q", "Question", "textarea", "38%"], ["ask", "Ask", "text", "14%"], ["status", "Status", ["Open", "Asked", "Answered"], "12%"], ["answer", "Answer", "textarea", "33%"]], blank: { q: "", ask: "", status: "Open", answer: "" } },
+};
+function tableView(key) {
+  const cfg = TABLES[key], rows = S[key];
+  const cell = (r, [k, , type]) => {
+    if (Array.isArray(type)) return `<select data-tbl="${key}" data-id="${r.id}" data-k="${k}">${type.map(o => `<option${o === r[k] ? " selected" : ""}>${o}</option>`).join("")}</select>`;
+    if (type === "textarea") return `<textarea data-tbl="${key}" data-id="${r.id}" data-k="${k}" rows="1">${esc(r[k])}</textarea>`;
+    return `<input type="${type}" data-tbl="${key}" data-id="${r.id}" data-k="${k}" value="${esc(r[k])}">`;
+  };
+  return `<div class="page-head"><div><h1>${cfg.title}</h1><p>${cfg.sub}</p></div><div class="actions"><button class="btn primary" data-addrow="${key}">+ Add row</button></div></div>
+    <div class="card"><table class="simple edit-table"><thead><tr>${cfg.cols.map(c => `<th style="width:${c[3]}">${c[1]}</th>`).join("")}<th></th></tr></thead>
+    <tbody>${rows.map(r => `<tr>${cfg.cols.map(c => `<td>${cell(r, c)}</td>`).join("")}<td><button class="icon-btn del" title="Delete" data-delrow="${key}" data-id="${r.id}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button></td></tr>`).join("") || `<tr><td colspan="${cfg.cols.length + 1}" class="empty">Nothing here yet.</td></tr>`}</tbody></table></div>`;
+}
+views.people = () => tableView("people");
+views.decisions = () => tableView("decisions");
+views.questions = () => tableView("questions");
+
+views.activity = () => `<div class="page-head"><div><h1>Activity</h1><p>Every change made in this tracker</p></div><div class="actions"><button class="btn sm danger" data-act="clear-log">Clear history</button></div></div>
+  <div class="card"><ul class="list activity">${S.log.map(l => `<li><time>${new Date(l.t).toLocaleString("en-GB", {day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit"})}</time><div class="grow">${esc(l.msg)}</div></li>`).join("") || '<li class="empty">No activity yet.</li>'}</ul></div>`;
+
+views.settings = () => `<div class="page-head"><div><h1>Data & settings</h1><p>${MODE === "editor" ? "Connected to GitHub. Every change is encrypted and saved to the repo." : "You're viewing the tracker. Only the owner can make changes."}</p></div></div>
+  <div class="settings-grid">
+    <div class="card" style="grid-column:1/-1"><div class="card-h"><h3>GitHub (owner only)</h3>${MODE === "editor" ? '<span class="mode-pill live">Connected</span>' : ""}</div><div class="card-b">
+      ${MODE === "editor" ? `<p style="margin-top:0">Saving to <b>${esc(GH.owner)}/${esc(GH.repo)}</b> · branch <b>${esc(GH.branch)}</b> · file <b>${esc(GH.path)}</b></p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn dark" data-act="gh-publish-now">Save now</button><a class="btn" href="https://github.com/${esc(GH.owner)}/${esc(GH.repo)}/commits/${esc(GH.branch)}/${esc(GH.path)}" target="_blank" rel="noopener">Change history</a><button class="btn danger" data-act="gh-disconnect">Disconnect this computer</button></div>`
+      : `<p class="hint" style="margin-top:0">To edit, connect with a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a> for <b>only this repository</b> with <b>Contents: Read and write</b>. The token stays in this browser.</p>
+        <div class="field gh-form" style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:900px">
+          <div><label class="hint">Owner</label><input id="ghOwner" value="${esc((GH || repoFromLocation() || {}).owner || "")}"></div>
+          <div><label class="hint">Repository</label><input id="ghRepo" value="${esc((GH || repoFromLocation() || {}).repo || "")}"></div>
+          <div><label class="hint">Branch</label><input id="ghBranch" value="${esc((GH || {}).branch || "main")}"></div>
+          <div><label class="hint">Data file</label><input id="ghPath" value="${esc((GH || {}).path || "data.json")}"></div>
+          <div style="grid-column:1/4"><label class="hint">Token</label><input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_..."></div>
+          <div style="display:flex;align-items:flex-end"><button class="btn primary" data-act="gh-connect" style="width:100%">Connect</button></div>
+        </div><p class="hint" id="ghMsg"></p>`}
+    </div></div>
+    ${MODE === "editor" ? `<div class="card" style="grid-column:1/-1"><div class="card-h"><h3>Tracker password</h3></div><div class="card-b">
+      <p class="hint" style="margin-top:0">Everyone who opens the tracker needs this password. Change it to remove someone's access, then send the new one to the people who should keep it. It can't be recovered if forgotten, so keep a backup export.</p>
+      <div class="field gh-form" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;max-width:760px;align-items:end">
+        <div><label class="hint">New password</label><input id="pwNew" type="password" autocomplete="new-password"></div>
+        <div><label class="hint">Repeat new password</label><input id="pwNew2" type="password" autocomplete="new-password"></div>
+        <button class="btn dark" data-act="change-pw">Change password</button>
+      </div><p class="hint" id="pwMsg"></p>
+    </div></div>` : ""}
+    <div class="card"><div class="card-h"><h3>Backup & sharing</h3></div><div class="card-b">
+      <p class="hint" style="margin-top:0">Download a copy of everything, or the task list for Excel.${MODE === "editor" ? " GitHub also keeps every version." : ""}</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn dark" data-act="export-json">Export backup (.json)</button><button class="btn" data-act="import-json">Import backup</button><button class="btn" data-act="export-csv">Export tasks to Excel (.csv)</button></div>
+    </div></div>
+    <div class="card"><div class="card-h"><h3>Workstreams</h3></div><div class="card-b" id="wsList">
+      ${S.workstreams.map((w, i) => `<div class="ws-item"><input data-ws="${i}" value="${esc(w)}"><span class="hint" style="width:60px">${S.tasks.filter(t => t.ws === w).length} tasks</span><button class="icon-btn" data-wsmove="${i}" data-dir="-1" title="Move up">▲</button><button class="icon-btn" data-wsmove="${i}" data-dir="1" title="Move down">▼</button><button class="icon-btn del" data-wsdel="${i}" title="Delete"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button></div>`).join("")}
+      <button class="btn sm" data-act="add-ws">+ Add workstream</button>
+    </div></div>
+
+  </div>`;
+
+/* ---------- render ---------- */
+function render() {
+  const v = UI.view in views ? UI.view : "dashboard";
+  document.querySelectorAll(".nav a").forEach(a => a.classList.toggle("active", a.dataset.view === v));
+  const scrollTl = $("#tlWrap")?.scrollLeft;
+  const mainScroll = $("#main").scrollTop;
+  if (!S) return;
+  document.body.classList.toggle("readonly", MODE === "viewer");
+  $("#main").innerHTML = views[v]();
+  if (MODE === "viewer") $("#main").querySelectorAll("input,select,textarea").forEach(x => { if (!x.dataset.filter && !x.closest(".gh-form")) x.disabled = true; });
+  $("#main").scrollTop = mainScroll;
+  if (v === "timeline") { const w = $("#tlWrap"); if (w) { if (scrollTl != null) w.scrollLeft = scrollTl; else { const today = w.querySelector(".tl-line.today"); if (today) w.scrollLeft = Math.max(0, parseInt(today.style.left) - 120); } } }
+  $("#main").querySelectorAll(".edit-table textarea").forEach(autoGrow);
+  $("#cntTasks").textContent = S.tasks.length;
+  $("#cntDec").textContent = S.decisions.filter(d => d.status !== "Decided").length || "";
+  $("#cntQ").textContent = S.questions.filter(q => q.status !== "Answered").length || "";
+  const next = S.milestones.find(m => m.date && m.date >= todayISO());
+  if (next) { const c = counts(S.tasks.filter(t => t.ms === next.id)); $("#sideMs").innerHTML = `Next milestone<br><b>${esc(next.code)} · ${fmt(next.date)}</b><br>${daysBetween(todayISO(), next.date)} days left · ${c.Done}/${c.total} done<div class="bar"><i style="width:${pct(c.Done, c.total)}%"></i></div>`; }
+  else $("#sideMs").innerHTML = "";
+  $("#globalSearch").value = UI.filters.q || "";
+}
+function autoGrow(el) { el.style.height = "auto"; el.style.height = el.scrollHeight + 2 + "px"; }
+
+/* ---------- task modal ---------- */
+function openTask(id, presetMs) {
+  const t = id ? S.tasks.find(x => x.id === id) : { id: null, ms: presetMs || UI.filters.ms || S.milestones[0]?.id, ws: UI.filters.ws || S.workstreams[0], title: "", details: "", deliverable: "", stakeholders: "", priority: "Medium", status: "Not Started", start: todayISO(), due: "", notes: "", cost: false };
+  if (!t) return;
+  const sel = (name, arr, val) => `<select name="${name}">${arr.map(a => { const [v, l] = Array.isArray(a) ? a : [a, a]; return `<option value="${esc(v)}"${v === val ? " selected" : ""}>${esc(l)}</option>`; }).join("")}</select>`;
+  $("#modal").innerHTML = `<form id="taskForm">
+    <div class="modal-h"><h2>${MODE === "viewer" ? "Task" : id ? "Edit task" : "New task"}</h2><span class="sp" style="flex:1"></span><button type="button" class="icon-btn" data-act="close-modal" title="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <fieldset class="modal-b field" ${MODE === "viewer" ? "disabled" : ""} style="border:0;margin:0;min-width:0">
+      <div class="full"><label>Task</label><input name="title" required value="${esc(t.title)}" placeholder="What needs to be done"></div>
+      <div><label>Milestone</label>${sel("ms", S.milestones.map(m => [m.id, m.code + " – " + m.name]), t.ms)}</div>
+      <div><label>Workstream</label>${sel("ws", S.workstreams, t.ws)}</div>
+      <div class="full"><label>Details</label><textarea name="details" rows="2">${esc(t.details)}</textarea></div>
+      <div class="full"><label>Deliverable (what "done" means)</label><textarea name="deliverable" rows="2">${esc(t.deliverable)}</textarea></div>
+      <div><label>Stakeholders (comma separated)</label><input name="stakeholders" value="${esc(t.stakeholders)}" list="whoList"><datalist id="whoList">${stakeholderNames().map(n => `<option value="${esc(n)}">`).join("")}</datalist></div>
+      <div><label>Priority</label>${sel("priority", PRIORITIES, t.priority)}</div>
+      <div><label>Status</label>${sel("status", STATUSES, t.status)}</div>
+      <div><label class="check" style="padding-top:22px"><input type="checkbox" name="cost" ${t.cost ? "checked" : ""} style="width:auto"> Needs budget</label></div>
+      <div><label>Start date</label><input type="date" name="start" value="${esc(t.start)}"></div>
+      <div><label>Due date</label><input type="date" name="due" value="${esc(t.due)}"></div>
+      <div class="full"><label>Notes</label><textarea name="notes" rows="2">${esc(t.notes)}</textarea></div>
+    </fieldset>
+    <div class="modal-f">${MODE === "viewer" ? '<span class="sp"></span><button type="button" class="btn" data-act="close-modal">Close</button>' : `${id ? `<button type="button" class="btn danger" data-del="${id}">Delete</button>` : ""}<span class="sp"></span><button type="button" class="btn" data-act="close-modal">Cancel</button><button class="btn primary" type="submit">${id ? "Save changes" : "Add task"}</button>`}</div>
+  </form>`;
+  $("#overlay").classList.add("open");
+  setTimeout(() => $("#taskForm [name=title]").focus(), 30);
+  $("#taskForm").onsubmit = e => {
+    e.preventDefault(); if (MODE === "viewer") return;
+    const fd = new FormData(e.target), data = Object.fromEntries(fd.entries()); data.cost = fd.has("cost");
+    if (data.start && data.due && data.due < data.start) { toast("Due date is before the start date"); return; }
+    const now = new Date().toISOString();
+    if (id) {
+      const changes = Object.keys(data).filter(k => String(t[k] ?? "") !== String(data[k] ?? ""));
+      Object.assign(t, data, { updated: now });
+      closeModal(); commit(changes.length ? `Edited "${t.title}" (${changes.map(k => ({ms:"milestone",ws:"workstream"}[k] || k)).join(", ")})` : null);
+    } else {
+      S.tasks.push({ id: uid(), ...data, created: now, updated: now });
+      closeModal(); commit(`Added task "${data.title}"`); toast("Task added");
+    }
+  };
+}
+function closeModal() { $("#overlay").classList.remove("open"); $("#modal").innerHTML = ""; }
+
+/* ---------- toast / undo ---------- */
+let undoFn = null, toastTimer;
+function toast(msg, undo) {
+  $("#toastMsg").textContent = msg; undoFn = undo || null; $("#toastUndo").style.display = undo ? "" : "none";
+  $("#toast").classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => $("#toast").classList.remove("show"), undo ? 6000 : 2500);
+}
+$("#toastUndo").onclick = () => { if (undoFn) { undoFn(); undoFn = null; } $("#toast").classList.remove("show"); };
+
+function deleteTask(id) {
+  const i = S.tasks.findIndex(t => t.id === id); if (i < 0) return;
+  const [t] = S.tasks.splice(i, 1);
+  closeModal(); commit(`Deleted task "${t.title}"`);
+  toast(`Deleted "${t.title}"`, () => { S.tasks.splice(i, 0, t); commit(`Restored task "${t.title}"`); });
+}
+
+/* ---------- export / import ---------- */
+function download(name, content, type) {
+  const blob = new Blob([content], { type }); const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function exportCSV() {
+  const nums = numberMap(), q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const head = ["#", "Milestone", "Milestone due", "Workstream", "Task", "Details", "Deliverable", "Stakeholders", "Priority", "Status", "Start", "Due", "Days left", "Needs budget", "Notes"];
+  const rows = orderedTasks().map(t => { const m = msById(t.ms); return [nums[t.id], m?.code, m?.date, t.ws, t.title, t.details, t.deliverable, t.stakeholders, t.priority, t.status, t.start, t.due, daysLeft(t) ?? "", t.cost ? "Yes" : "No", t.notes].map(q).join(","); });
+  download(`CamelCode_Tasks_${todayISO()}.csv`, "﻿" + [head.map(q).join(","), ...rows].join("\r\n"), "text/csv;charset=utf-8");
+}
+function exportJSON() { download(`CamelCode_Tracker_Backup_${todayISO()}.json`, JSON.stringify(pick(S), null, 1), "application/json"); }
+$("#importFile").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try { const d = JSON.parse(r.result); if (!d.tasks || !d.milestones) throw 0;
+      if (!confirm(`Import "${f.name}"? This replaces the current data (${S.tasks.length} tasks) with the backup (${d.tasks.length} tasks).`)) return;
+      S = normalise(d);
+      commit(`Imported backup ${f.name}`); toast("Backup imported");
+    } catch (err) { alert("That file isn't a valid tracker backup."); }
+    e.target.value = "";
+  };
+  r.readAsText(f);
+};
+
+/* ---------- events ---------- */
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-view],[data-act],[data-open],[data-del],[data-dup],[data-collapse],[data-addrow],[data-delrow],[data-msdel],[data-msmove],[data-wsdel],[data-wsmove]");
+  if (!el) { if (e.target === $("#overlay")) closeModal(); return; }
+  if (el.matches("select,input")) return;
+  const d = el.dataset;
+  if (MODE === "viewer" && (d.del || d.dup || d.addrow || d.delrow || d.msdel || d.msmove || d.wsdel || d.wsmove || ["new-task", "add-ms", "add-ws", "reset", "clear-log", "import-json"].includes(d.act))) return;
+  if (d.view) { UI.view = d.view; saveUI(); render(); $("#main").scrollTop = 0; return; }
+  if (d.open) { openTask(d.open); return; }
+  if (d.del) { const t = S.tasks.find(x => x.id === d.del); if (t && confirm(`Delete "${t.title}"?`)) deleteTask(d.del); return; }
+  if (d.dup) { const t = S.tasks.find(x => x.id === d.dup); const n = { ...clone(t), id: uid(), title: t.title + " (copy)", status: "Not Started", created: new Date().toISOString() }; S.tasks.push(n); commit(`Duplicated "${t.title}"`); openTask(n.id); return; }
+  if (d.collapse) { UI.collapsed[d.collapse] = !UI.collapsed[d.collapse]; saveUI(); render(); return; }
+  if (d.addrow) { const row = { id: uid(), ...TABLES[d.addrow].blank }; S[d.addrow].push(row); commit(`Added a row to ${TABLES[d.addrow].title}`); const inp = document.querySelector(`[data-id="${row.id}"]`); inp?.focus(); return; }
+  if (d.delrow) { const arr = S[d.delrow], i = arr.findIndex(r => r.id === d.id); const [r] = arr.splice(i, 1); commit(`Deleted a row from ${TABLES[d.delrow].title}`); toast("Row deleted", () => { arr.splice(i, 0, r); commit("Restored a row"); }); return; }
+  if (d.msdel) { const m = msById(d.msdel), n = S.tasks.filter(t => t.ms === m.id).length;
+    if (n) { alert(`${m.code} still has ${n} tasks. Move or delete them first.`); return; }
+    if (confirm(`Delete milestone ${m.code}?`)) { S.milestones = S.milestones.filter(x => x.id !== m.id); commit(`Deleted milestone ${m.code}`); } return; }
+  if (d.msmove) { const i = S.milestones.findIndex(m => m.id === d.msmove), j = i + +d.dir; if (j < 0 || j >= S.milestones.length) return; [S.milestones[i], S.milestones[j]] = [S.milestones[j], S.milestones[i]]; commit(); return; }
+  if (d.wsdel) { const w = S.workstreams[+d.wsdel], n = S.tasks.filter(t => t.ws === w).length; if (n) { alert(`"${w}" still has ${n} tasks. Move them to another workstream first.`); return; } S.workstreams.splice(+d.wsdel, 1); commit(`Deleted workstream "${w}"`); return; }
+  if (d.wsmove) { const i = +d.wsmove, j = i + +d.dir; if (j < 0 || j >= S.workstreams.length) return; [S.workstreams[i], S.workstreams[j]] = [S.workstreams[j], S.workstreams[i]]; commit(); return; }
+  switch (d.act) {
+    case "new-task": openTask(null, d.ms); break;
+    case "close-modal": closeModal(); break;
+    case "clear-filters": UI.filters = {}; saveUI(); render(); break;
+    case "expand-all": UI.collapsed = {}; saveUI(); render(); break;
+    case "collapse-all": S.milestones.forEach(m => UI.collapsed[m.id] = true); saveUI(); render(); break;
+    case "export-csv": exportCSV(); break;
+    case "export-json": exportJSON(); break;
+    case "import-json": $("#importFile").click(); break;
+    case "print": window.print(); break;
+    case "refresh": refreshRemote(true); break;
+    case "publish": dirty = true; publish(); break;
+    case "go-settings": UI.view = "settings"; saveUI(); render(); break;
+    case "gh-connect": ghConnect(); break;
+    case "gh-disconnect": if (confirm("Disconnect GitHub on this computer? The token is removed from this browser.")) { localStorage.removeItem(GHKEY); location.reload(); } break;
+    case "gh-publish-now": dirty = true; publish(); break;
+    case "change-pw": changePassword(); break;
+    case "logout": try { sessionStorage.removeItem(PWKEY); } catch (e) {} location.reload(); break;
+    case "clear-log": if (confirm("Clear the activity history?")) { S.log = []; commit(); } break;
+    case "add-ms": { const n = S.milestones.filter(m => /^M\d+$/.test(m.code)).length + 1; const later = S.milestones.findIndex(m => m.code === "Later");
+      const m = { id: uid(), code: "M" + n, name: "New milestone", date: "", deliverables: "", approval: "Pending", comments: "" };
+      later >= 0 ? S.milestones.splice(later, 0, m) : S.milestones.push(m); commit(`Added milestone ${m.code}`); break; }
+    case "add-ws": { S.workstreams.push("New workstream"); commit("Added a workstream"); break; }
+    case "reset": if (confirm("Replace everything with the original task list? Export a backup first if you want to keep your changes.")) { S = seedState(); commit("Reset to original tasks"); toast("Tracker reset"); } break;
+  }
+});
+
+document.addEventListener("change", e => {
+  const el = e.target, d = el.dataset;
+  if (!S || el.closest(".gh-form") || el.closest("#login")) return;
+  if (MODE === "viewer" && !d.filter) { render(); return; }
+  if (d.field && d.id) {
+    const t = S.tasks.find(x => x.id === d.id); if (!t) return;
+    const old = t[d.field]; t[d.field] = el.value; t.updated = new Date().toISOString();
+    if (d.field === "due" && t.start && el.value && el.value < t.start) toast("Heads up: due date is before the start date");
+    commit(d.field === "status" ? `"${t.title}": ${old} → ${el.value}` : `"${t.title}": ${d.field} ${old ? fmt(old) : "empty"} → ${el.value ? fmt(el.value) : "empty"}`);
+    return;
+  }
+  if (d.filter) { UI.filters[d.filter] = el.value; saveUI(); render(); return; }
+  if (d.ms && d.k) { const m = msById(d.ms); const old = m[d.k]; m[d.k] = el.value; commit(d.k === "deliverables" || d.k === "comments" ? `Updated ${m.code} ${d.k}` : `${m.code} ${d.k}: ${old || "empty"} → ${el.value || "empty"}`); return; }
+  if (d.tbl) { const r = S[d.tbl].find(x => x.id === d.id); if (r) { r[d.k] = el.value; log(`Updated ${TABLES[d.tbl].title}: ${r[TABLES[d.tbl].cols[0][0]] || "row"}`); persist(); if (el.tagName === "SELECT") render(); } return; }
+  if (d.ws !== undefined && el.closest("#wsList")) { const i = +d.ws, old = S.workstreams[i], nv = el.value.trim();
+    if (!nv) { el.value = old; return; } if (S.workstreams.includes(nv) && nv !== old) { alert("That workstream already exists."); el.value = old; return; }
+    S.workstreams[i] = nv; S.tasks.forEach(t => { if (t.ws === old) t.ws = nv; }); commit(`Renamed workstream "${old}" → "${nv}"`); }
+});
+document.addEventListener("input", e => {
+  const el = e.target;
+  if (el.dataset.filter === "q") { clearTimeout(el._t); el._t = setTimeout(() => { UI.filters.q = el.value; saveUI(); const pos = el.selectionStart; render(); const n = document.querySelector('[data-filter="q"]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 250); }
+  if (el.matches(".edit-table textarea")) autoGrow(el);
+});
+$("#globalSearch").addEventListener("input", e => {
+  clearTimeout(e.target._t); e.target._t = setTimeout(() => { UI.filters.q = e.target.value; if (!["tasks", "board", "timeline"].includes(UI.view)) UI.view = "tasks"; saveUI(); render(); $("#globalSearch").focus(); }, 250);
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && $("#overlay").classList.contains("open")) closeModal();
+  if (MODE !== "viewer" && e.key === "n" && !e.ctrlKey && !e.metaKey && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !$("#overlay").classList.contains("open")) { e.preventDefault(); openTask(null); }
+});
+
+/* drag & drop on board */
+document.addEventListener("dragstart", e => { const c = e.target.closest("[data-drag]"); if (c) { e.dataTransfer.setData("text/plain", c.dataset.drag); e.dataTransfer.effectAllowed = "move"; } });
+document.addEventListener("dragover", e => { const col = e.target.closest("[data-drop]"); if (col) { e.preventDefault(); col.classList.add("drag-over"); } });
+document.addEventListener("dragleave", e => { const col = e.target.closest("[data-drop]"); if (col && !col.contains(e.relatedTarget)) col.classList.remove("drag-over"); });
+document.addEventListener("drop", e => {
+  const col = e.target.closest("[data-drop]"); if (!col) return; e.preventDefault(); if (MODE === "viewer") return;
+  const t = S.tasks.find(x => x.id === e.dataTransfer.getData("text/plain")); if (!t || t.status === col.dataset.drop) { render(); return; }
+  const old = t.status; t.status = col.dataset.drop; t.updated = new Date().toISOString(); commit(`"${t.title}": ${old} → ${t.status}`);
+});
+
+/* logo fallback */
+
+
+/* refresh "days left" when the day changes */
+let day = todayISO(); setInterval(() => { if (todayISO() !== day) { day = todayISO(); render(); } }, 60000);
+
+/* ---------- login, connect, boot ---------- */
+async function unlock(pw) {
+  GH = loadGH();
+  const token = GH && GH.token ? GH.token : null;
+  const r = await fetchRemote(token ? GH : repoFromLocation(), token);
+  const env = r.data;
+  if (!env || !env.ct) throw new Error("format");
+  const key = await deriveKey(pw, env.salt, env.iter || ITER);
+  let plain; try { plain = await decryptEnv(env, key); } catch (e) { const err = new Error("password"); err.pw = true; throw err; }
+  CRYPTO = { key, salt: env.salt, iter: env.iter || ITER };
+  S = normalise(JSON.parse(plain)); ghSha = r.sha; MODE = token ? "editor" : "viewer";
+}
+async function ghConnect() {
+  const cfg = { owner: $("#ghOwner").value.trim(), repo: $("#ghRepo").value.trim(), branch: $("#ghBranch").value.trim() || "main", path: $("#ghPath").value.trim() || "data.json" };
+  const token = $("#ghToken").value.trim(), msg = $("#ghMsg");
+  if (!cfg.owner || !cfg.repo || !token) { msg.textContent = "Fill in owner, repository and token."; return; }
+  msg.textContent = "Checking access…";
+  try {
+    const repo = await ghApi(`/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`, {}, token);
+    if (repo.permissions && !repo.permissions.push) { msg.textContent = "This token can read the repo but can't write to it. Give it Contents: Read and write."; return; }
+    try { ghSha = (await ghApi(contentsPath(cfg) + "?ref=" + encodeURIComponent(cfg.branch), {}, token)).sha; } catch (e) { if (e.status !== 404) throw e; ghSha = null; }
+    localStorage.setItem(GHKEY, JSON.stringify({ ...cfg, token }));
+    GH = { ...cfg, token }; MODE = "editor"; pubState = "";
+    toast("Connected. You can edit now"); render(); renderSaveState();
+  } catch (e) {
+    msg.textContent = e.status === 401 ? "That token isn't valid." : e.status === 404 ? "Repository not found, or the token doesn't have access to it." : "Couldn't reach GitHub.";
+  }
+}
+async function changePassword() {
+  const a = $("#pwNew").value, b = $("#pwNew2").value, msg = $("#pwMsg");
+  if (a.length < 12) { msg.textContent = "Use at least 12 characters, ideally 4-5 random words."; return; }
+  if (a !== b) { msg.textContent = "The two passwords don't match."; return; }
+  const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+  CRYPTO = { key: await deriveKey(a, salt, ITER), salt, iter: ITER };
+  try { sessionStorage.setItem(PWKEY, a); } catch (e) {}
+  log("Changed the tracker password"); dirty = true; await publish();
+  msg.textContent = pubState === "published" ? "Password changed. Send the new password to everyone who should keep access." : "Couldn't save the new password to GitHub. Try again.";
+  $("#pwNew").value = $("#pwNew2").value = "";
+}
+async function refreshRemote(manual) {
+  if (MODE !== "viewer" || !CRYPTO || $("#overlay").classList.contains("open")) return;
+  try { const r = await fetchRemote(repoFromLocation(), null); S = normalise(JSON.parse(await decryptEnv(r.data, CRYPTO.key))); render(); renderSaveState(); if (manual) toast("Up to date"); }
+  catch (e) { if (manual) toast("Couldn't refresh right now"); }
+}
+function showLogin(err) {
+  $("#login").style.display = "flex"; $("#loginErr").textContent = err || "";
+  setTimeout(() => $("#loginPw").focus(), 30);
+}
+$("#loginForm").onsubmit = async e => {
+  e.preventDefault();
+  const pw = $("#loginPw").value; if (!pw) return;
+  $("#loginBtn").disabled = true; $("#loginErr").textContent = ""; $("#loginBtn").textContent = "Unlocking…";
+  try {
+    await unlock(pw);
+    try { sessionStorage.setItem(PWKEY, pw); } catch (err) {}
+    $("#login").style.display = "none"; $("#loginPw").value = "";
+    if (MODE === "viewer") setInterval(() => refreshRemote(false), 120000);
+    saveUI(); render(); renderSaveState();
+  } catch (err) {
+    $("#loginErr").textContent = err.pw ? "Wrong password." : err.status === 401 || err.status === 403 ? "Your saved GitHub token was rejected. Log in again after removing it in settings." : "Couldn't load the tracker. Check your connection and try again.";
+  }
+  $("#loginBtn").disabled = false; $("#loginBtn").textContent = "Unlock";
+};
+(async function boot() {
+  $("#main").innerHTML = "";
+  let pw = null; try { pw = sessionStorage.getItem(PWKEY); } catch (e) {}
+  if (pw) {
+    try { await unlock(pw); if (MODE === "viewer") setInterval(() => refreshRemote(false), 120000); saveUI(); render(); renderSaveState(); return; }
+    catch (e) { try { sessionStorage.removeItem(PWKEY); } catch (err) {} }
+  }
+  showLogin();
+})();
+})();
+</script>
+</body>
+</html>
