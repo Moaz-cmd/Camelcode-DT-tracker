@@ -472,7 +472,7 @@ function renderSaveState() {
     pwchanged: '<span style="color:var(--bl)">Password was changed</span> <button class="btn sm" data-act="logout">Log in again</button>' }[pubState] || `Synced · ${upd}`);
   el.innerHTML = h + ' <button class="icon-btn" data-act="logout" title="Log out">⏻</button>';
 }
-function log(msg) { if (MODE === "editor" && GH && GH.name) msg = GH.name + ": " + msg; S.log.unshift({ t: new Date().toISOString(), msg }); if (S.log.length > 400) S.log.length = 400; }
+function log(msg) { S.log.unshift({ t: new Date().toISOString(), msg }); if (S.log.length > 400) S.log.length = 400; }
 function commit(msg) { if (MODE === "viewer") { render(); return; } if (msg) log(msg); persist(); render(); }
 
 /* ---------- derived ---------- */
@@ -709,11 +709,10 @@ views.activity = () => `<div class="page-head"><div><h1>Activity</h1><p>Every ch
 views.settings = () => `<div class="page-head"><div><h1>Data & settings</h1><p>${MODE === "editor" ? "You can edit. Every change is encrypted and saved for everyone." : "You're in view-only mode. Connect below to edit."}</p></div></div>
   <div class="settings-grid">
     <div class="card" style="grid-column:1/-1"><div class="card-h"><h3>Editing access</h3>${MODE === "editor" ? '<span class="mode-pill live">Connected</span>' : ""}</div><div class="card-b">
-      ${MODE === "editor" ? `<p style="margin-top:0">Editing as <b>${esc(GH.name || "")}</b> · saving to <b>${esc(GH.owner)}/${esc(GH.repo)}</b> · branch <b>${esc(GH.branch)}</b> · file <b>${esc(GH.path)}</b></p>
+      ${MODE === "editor" ? `<p style="margin-top:0">Saving to <b>${esc(GH.owner)}/${esc(GH.repo)}</b> · branch <b>${esc(GH.branch)}</b> · file <b>${esc(GH.path)}</b></p>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn dark" data-act="gh-publish-now">Save now</button><a class="btn" href="https://github.com/${esc(GH.owner)}/${esc(GH.repo)}/commits/${esc(GH.branch)}/${esc(GH.path)}" target="_blank" rel="noopener">Change history</a><button class="btn danger" data-act="gh-disconnect">Disconnect this computer</button></div>`
-      : `<p class="hint" style="margin-top:0">To edit, enter your name and the editing token you were given. The token stays in this browser only.</p>
+      : `<p class="hint" style="margin-top:0">To edit, enter the editing token you were given. The token stays in this browser only.</p>
         <div class="field gh-form" style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:900px">
-          <div style="grid-column:1/5"><label class="hint">Your name (shown in the activity log)</label><input id="ghName" value="${esc((GH || {}).name || "")}" style="max-width:300px"></div>
           <div><label class="hint">Owner</label><input id="ghOwner" value="${esc((GH || repoFromLocation() || {}).owner || "")}"></div>
           <div><label class="hint">Repository</label><input id="ghRepo" value="${esc((GH || repoFromLocation() || {}).repo || "")}"></div>
           <div><label class="hint">Branch</label><input id="ghBranch" value="${esc((GH || {}).branch || "main")}"></div>
@@ -955,15 +954,15 @@ async function unlock(pw) {
 }
 async function ghConnect() {
   const cfg = { owner: $("#ghOwner").value.trim(), repo: $("#ghRepo").value.trim(), branch: $("#ghBranch").value.trim() || "main", path: $("#ghPath").value.trim() || "data.json" };
-  const token = $("#ghToken").value.trim(), msg = $("#ghMsg"), name = $("#ghName").value.trim();
-  if (!name || !cfg.owner || !cfg.repo || !token) { msg.textContent = "Fill in your name, owner, repository and token."; return; }
+  const token = $("#ghToken").value.trim(), msg = $("#ghMsg");
+  if (!cfg.owner || !cfg.repo || !token) { msg.textContent = "Fill in owner, repository and token."; return; }
   msg.textContent = "Checking access…";
   try {
     const repo = await ghApi(`/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`, {}, token);
     if (repo.permissions && !repo.permissions.push) { msg.textContent = "This token can read the repo but can't write to it. Give it Contents: Read and write."; return; }
     try { ghSha = (await ghApi(contentsPath(cfg) + "?ref=" + encodeURIComponent(cfg.branch), {}, token)).sha; } catch (e) { if (e.status !== 404) throw e; ghSha = null; }
-    localStorage.setItem(GHKEY, JSON.stringify({ ...cfg, token, name }));
-    GH = { ...cfg, token, name }; MODE = "editor"; pubState = ""; markBase();
+    localStorage.setItem(GHKEY, JSON.stringify({ ...cfg, token }));
+    GH = { ...cfg, token }; MODE = "editor"; pubState = ""; markBase();
     toast("Connected. You can edit now"); render(); renderSaveState();
   } catch (e) {
     msg.textContent = e.status === 401 ? "That token isn't valid." : e.status === 404 ? "Repository not found, or the token doesn't have access to it." : "Couldn't reach GitHub.";

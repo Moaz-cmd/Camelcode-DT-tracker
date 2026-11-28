@@ -18,10 +18,9 @@ Open the link and enter the password. The tracker is view-only and refreshes eve
 
 Each editor needs an editing token. The owner creates one per person: GitHub → Settings → Developer settings → Fine-grained tokens, with access to **only this repository** and **Contents: Read and write**. Name it after the person (e.g. "Tracker – Mohammed") so it can be revoked on its own.
 
-The editor logs in, goes to **Data & settings**, enters their name and the token, and clicks Connect. The token stays in that browser only.
+The editor logs in, goes to **Data & settings**, enters the token, and clicks Connect. The token stays in that browser only.
 
 - Changes are encrypted and saved a few seconds after they're made.
-- The activity log shows who changed what.
 - If two people edit at the same time, the changes are merged. If both edit the same task, the later edit wins.
 - Editors see each other's changes within a minute.
 
